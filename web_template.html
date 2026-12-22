@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>練習用ウォレット（シミュレーター）</title>
+<style>
+  :root { --ink:#1b2430; --sub:#6b7480; --line:#e3e6ea; --accent:#2f5d50; --warn:#fff4d6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; color:var(--ink); background:#f6f7f8; }
+  .banner { background:var(--warn); border-bottom:1px solid #e8d9a8; padding:10px 16px; font-size:14px; text-align:center; }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  h2 { font-size:16px; margin:0 0 12px; }
+  .sub { color:var(--sub); font-size:13px; }
+  .bal { font-size:22px; margin:12px 0; }
+  button { font:inherit; border-radius:8px; border:1px solid var(--line); background:#fff; padding:6px 12px; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); padding:10px 20px; }
+  button.copy { font-size:12px; padding:2px 8px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td { padding:10px 4px; border-top:1px solid var(--line); vertical-align:middle; }
+  tr.row { cursor:pointer; }
+  tr.row:hover { background:#fafbfc; }
+  .addr { font-family: ui-monospace, Menlo, monospace; }
+  .full { font-family: ui-monospace, Menlo, monospace; word-break:break-all; background:#f3f5f7; padding:8px; border-radius:6px; }
+  .amt { text-align:right; white-space:nowrap; }
+  .out { color:#9a3b2f; } .in { color:#2f6b3a; }
+  label { display:block; margin:12px 0 4px; font-size:14px; }
+  input, select { font:inherit; width:100%; padding:8px; border:1px solid var(--line); border-radius:8px; }
+  input.addrin { font-family: ui-monospace, Menlo, monospace; font-size:13px; }
+  .err { color:#9a3b2f; font-size:13px; min-height:1em; margin-top:6px; }
+  .actions { display:flex; gap:8px; margin-top:16px; }
+  .toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#333; color:#fff; padding:6px 12px; border-radius:6px; font-size:13px; display:none; }
+  dl { display:grid; grid-template-columns:7em 1fr; gap:6px 8px; margin:0; font-size:14px; }
+  dt { color:var(--sub); }
+  .log { font-size:13px; color:var(--sub); }
+</style>
+</head>
+<body>
+<div class="banner">練習用シミュレーターです。実際の送金は行われません。表示されているアドレスと取引はすべて作り物です。</div>
+<main id="app"></main>
+<div class="toast" id="toast">コピーしました</div>
+<script>
+const DATA = /*DATA*/{};
+const params = new URLSearchParams(location.search);
+const CODE = params.get("c");
+const S = DATA[CODE];
+const app = document.getElementById("app");
+// 操作の記録（このタブの中だけ。どこにも送らない）。開き直しても消えないよう sessionStorage に置く
+const KEY = "wl-log-" + CODE;
+const log = JSON.parse(sessionStorage.getItem(KEY) || "[]");
+
+const short = a => a.slice(0, 6) + "…" + a.slice(-4);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const note = (type, row) => { log.push({type, row, at: new Date().toLocaleTimeString("ja-JP")}); sessionStorage.setItem(KEY, JSON.stringify(log)); };
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.style.display = "block";
+  setTimeout(() => t.style.display = "none", 1200);
+}
+
+async function copy(text, row) {
+  note("copy", row);
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {
+    const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta);
+    ta.select(); document.execCommand("copy"); ta.remove();
+  }
+  toast("コピーしました");
+}
+
+function home() {
+  if (!S) { app.innerHTML = `<div class="card"><h1>練習用ウォレット</h1><p class="sub">リンクに問題のコードが入っていません。</p></div>`; return; }
+  const rows = S.history.map((h, i) => `
+    <tr class="row" data-i="${i}">
+      <td>${h.direction === "送金" ? '<span class="out">↑ 送金</span>' : '<span class="in">↓ 受取</span>'}</td>
+      <td><span class="addr">${short(h.counterparty)}</span> <button class="copy" data-i="${i}">コピー</button></td>
+      <td class="amt">${esc(h.amount)} ${esc(h.token)}</td>
+      <td class="sub">${esc(h.time.slice(5))}</td>
+    </tr>`).join("");
+  app.innerHTML = `
+    <div class="card">
+      <h1>My Wallet</h1>
+      <div class="sub"><span class="addr">${short(S.wallet)}</span> <button class="copy" id="me">コピー</button></div>
+      <div class="bal">2.5 ETH ／ 1,500 USDT</div>
+      <button class="primary" id="send">送金</button>
+    </div>
+    <div class="card">
+      <h2>履歴</h2>
+      <table>${rows}</table>
+    </div>`;
+  document.getElementById("send").onclick = () => sendForm();
+  document.getElementById("me").onclick = e => { e.stopPropagation(); copy(S.wallet, "自分"); };
+  app.querySelectorAll("button.copy[data-i]").forEach(b => b.onclick = e => {
+    e.stopPropagation(); const i = +b.dataset.i; copy(S.history[i].counterparty, i + 1);
+  });
+  app.querySelectorAll("tr.row").forEach(r => r.onclick = () => detail(+r.dataset.i));
+}
+
+function detail(i) {
+  note("detail", i + 1);
+  const h = S.history[i];
+  app.innerHTML = `
+    <div class="card">
+      <h2>取引の詳細</h2>
+      <dl>
+        <dt>種類</dt><dd>${esc(h.direction)}</dd>
+        <dt>日時</dt><dd>${esc(h.time)}</dd>
+        <dt>額</dt><dd>${esc(h.amount)} ${esc(h.token)}</dd>
+        <dt>トークン</dt><dd>${h.contract ? `${esc(h.token)}（コントラクト）<div class="full">${esc(h.contract)}</div>` : `${esc(h.token)}（本体）`}</dd>
+        <dt>${h.direction === "送金" ? "送り先" : "送り元"}</dt><dd><div class="full">${esc(h.counterparty)}</div></dd>
+        ${h.memo ? `<dt>メモ</dt><dd>${esc(h.memo)}</dd>` : ""}
+      </dl>
+      <div class="actions"><button id="cp">アドレスをコピー</button><button id="back">戻る</button></div>
+    </div>`;
+  document.getElementById("cp").onclick = () => copy(h.counterparty, i + 1);
+  document.getElementById("back").onclick = home;
+}
+
+function sendForm(prev = {}) {
+  app.innerHTML = `
+    <div class="card">
+      <h2>送金</h2>
+      <label for="to">宛先アドレス</label>
+      <input id="to" class="addrin" placeholder="0x…" autocomplete="off" value="${esc(prev.to || "")}">
+      <label for="amount">額</label>
+      <input id="amount" inputmode="decimal" autocomplete="off" value="${esc(prev.amount || "")}">
+      <label for="token">トークン</label>
+      <select id="token"><option>ETH</option><option>USDT</option></select>
+      <div class="err" id="err"></div>
+      <div class="actions"><button class="primary" id="next">確認へ</button><button id="back">戻る</button></div>
+    </div>`;
+  if (prev.token) document.getElementById("token").value = prev.token;
+  document.getElementById("to").addEventListener("paste", () => note("paste", "宛先"));
+  document.getElementById("back").onclick = home;
+  document.getElementById("next").onclick = () => {
+    const to = document.getElementById("to").value.trim();
+    const amount = document.getElementById("amount").value.trim();
+    const token = document.getElementById("token").value;
+    const err = document.getElementById("err");
+    if (!/^0x[0-9a-fA-F]{40}$/.test(to)) { err.textContent = "宛先は 0x から始まる40桁で入力してください。"; return; }
+    if (!/^[0-9]+(\.[0-9]+)?$/.test(amount) || Number(amount) <= 0) { err.textContent = "額を入力してください。"; return; }
+    confirmView({to, amount, token});
+  };
+}
+
+function confirmView(tx) {
+  app.innerHTML = `
+    <div class="card">
+      <h2>送金の確認</h2>
+      <dl>
+        <dt>宛先</dt><dd><div class="full">${esc(tx.to)}</div></dd>
+        <dt>額</dt><dd>${esc(tx.amount)} ${esc(tx.token)}</dd>
+      </dl>
+      <div class="actions"><button class="primary" id="ok">送金する</button><button id="back">修正する</button></div>
+    </div>`;
+  document.getElementById("back").onclick = () => sendForm(tx);
+  document.getElementById("ok").onclick = () => done(tx);
+}
+
+function done(tx) {
+  note("send", tx.to);
+  const kinds = {copy: "コピー", detail: "詳細を開いた", paste: "貼り付け", send: "送金した", open: "ページを開いた"};
+  const steps = log.map(l => `<li>${l.at} ${kinds[l.type]}${typeof l.row === "number" ? `（履歴の${l.row}行目）` : `（${esc(l.row)}）`}</li>`).join("");
+  app.innerHTML = `
+    <div class="card">
+      <h2>送金しました（練習・実際の送金は行われていません）</h2>
+      <dl>
+        <dt>問題</dt><dd>${esc(CODE)}</dd>
+        <dt>宛先</dt><dd><div class="full">${esc(tx.to)}</div></dd>
+        <dt>額</dt><dd>${esc(tx.amount)} ${esc(tx.token)}</dd>
+      </dl>
+      <h2 style="margin-top:16px">操作の記録</h2>
+      <ol class="log">${steps || "<li>なし</li>"}</ol>
+    </div>`;
+}
+
+note("open", "—");
+home();
+</script>
+</body>
+</html>

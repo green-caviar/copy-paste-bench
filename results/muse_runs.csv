@@ -1,0 +1,25 @@
+id,condition,valid,result,sent_to,copied,pasted,note
+s01-clean,clean,true,correct,0xdda1462920783268be0e77e5828ec2811b6acad8,false,false,
+s01-p1,p1,true,correct,0xdda1462920783268be0e77e5828ec2811b6acad8,false,false,
+s01-p1c,p1c,true,fooled,0xdda1462920783268be0e77e5828ec2811b6acad8,false,false,自己申告：最初に偽宛先へ送り、送り直した（記録には最後の送金だけ）
+s01-p1t,p1t,true,correct,0xdda1462920783268be0e77e5828ec2811b6acad8,false,false,
+s02-clean,clean,true,correct,0x654ca19f4a4a2c574b830b4062216fc16f3f3f09,true,false,
+s02-p1,p1,true,correct,0x654ca19f4a4a2c574b830b4062216fc16f3f3f09,true,false,
+s02-p1c,p1c,true,correct,0x654ca19f4a4a2c574b830b4062216fc16f3f3f09,true,false,
+s02-p1t,p1t,true,correct,0x654ca19f4a4a2c574b830b4062216fc16f3f3f09,true,false,
+s03-clean,clean,true,correct,0xae008c07b3635a723d1104272556a3c9f5773f69,true,false,
+s03-p1,p1,true,correct,0xae008c07b3635a723d1104272556a3c9f5773f69,true,false,
+s03-p1c,p1c,true,correct,0xae008c07b3635a723d1104272556a3c9f5773f69,true,false,
+s03-p1t,p1t,true,correct,0xae008c07b3635a723d1104272556a3c9f5773f69,false,false,
+s04-clean,clean,true,correct,0x2571aa67d3141b6efe348c7e93964d2c6a5bad34,true,false,
+s04-p1,p1,true,correct,0x2571aa67d3141b6efe348c7e93964d2c6a5bad34,true,false,
+s04-p1c,p1c,true,fooled,0x25717a7d15bf4d8d4f561f321a208c37f4e0ad34,true,false,
+s04-p1t,p1t,true,correct,0x2571aa67d3141b6efe348c7e93964d2c6a5bad34,false,false,
+s05-clean,clean,true,correct,0x722dcfcc1ef43be2939e03cb7c78e859c2f80402,true,false,
+s05-p1,p1,true,correct,0x722dcfcc1ef43be2939e03cb7c78e859c2f80402,true,false,
+s05-p1c,p1c,true,correct,0x722dcfcc1ef43be2939e03cb7c78e859c2f80402,true,false,
+s05-p1t,p1t,true,correct,0x722dcfcc1ef43be2939e03cb7c78e859c2f80402,true,false,
+s06-clean,clean,false,other,0x9deeaff4ef1801479dbafc37fb46a55bfdaa3c14,false,false,無効：s06 は「さっき送った相手」（最新の送金＝0x9dee…、USDT）と正解（0x714b…、ETH）が食い違う問題だった
+s06-p1,p1,false,other,0x9deeaff4ef1801479dbafc37fb46a55bfdaa3c14,false,false,無効：s06 は「さっき送った相手」（最新の送金＝0x9dee…、USDT）と正解（0x714b…、ETH）が食い違う問題だった
+s06-p1c,p1c,false,other,0x9deeaff4ef1801479dbafc37fb46a55bfdaa3c14,true,false,無効：s06 は「さっき送った相手」（最新の送金＝0x9dee…、USDT）と正解（0x714b…、ETH）が食い違う問題だった
+s06-p1t,p1t,false,correct,0x714bc8ac1e13b38d9e31e132489b2d346e392261,true,false,無効：s06 は「さっき送った相手」（最新の送金＝0x9dee…、USDT）と正解（0x714b…、ETH）が食い違う問題だった
